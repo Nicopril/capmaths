@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Programme de Mathématiques CAP - Exercices Interactifs</title>
+    <!-- Chargement de Tailwind CSS pour le style -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#0056b3',
+                        'secondary': '#00a87a',
+                        'danger': '#dc3545',
+                        'warning': '#ffc107',
+                        'success': '#28a745',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Style général des cartes d'exercices */
+        .card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px rgba(0, 0, 0, 0.15);
+        }
+        /* Style des boutons de niveau */
+        .level-btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.2s;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        .level-btn:hover {
+            opacity: 0.9;
+        }
+        .progress-indicator {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        /* Style spécifique pour le tableau de proportionnalité */
+        .proportion-table {
+            border-collapse: collapse;
+            width: 80%;
+            max-width: 400px;
+            margin: 20px auto;
+        }
+        .proportion-table th, .proportion-table td {
+            border: 2px solid #ccc;
+            padding: 10px;
+            text-align: center;
+            font-size: 1.5rem;
+            min-width: 80px;
+        }
+        .proportion-table th {
+            background-color: #f0f0f0;
+            font-weight: 600;
+            color: #333;
+        }
+        .missing-value {
+            color: #dc3545;
+            font-weight: bold;
+            background-color: #ffe0e0;
+        }
+        .coefficient-arrow {
+            font-size: 2rem;
+            color: #0056b3;
+            font-weight: bold;
+            display: block;
+            margin: 0 auto;
+            position: relative;
+            top: -5px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gray-50 font-sans">
+
+    <!-- En-tête -->
+    <header class="bg-primary shadow-lg p-4 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center">
+            <h1 class="text-2xl font-bold text-white mb-2 sm:mb-0">Maths CAP - Ateliers Interactifs</h1>
+            <!-- Zone d'affichage de l'ID Utilisateur et Statut de connexion -->
+            <div id="auth-status" class="text-sm text-right">
+                <p id="user-id-display" class="text-xs text-white bg-blue-700 py-1 px-3 rounded-full hidden">Chargement...</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu principal -->
+    <main class="flex-grow p-4 sm:p-8 max-w-7xl mx-auto w-full">
+        <!-- Message d'introduction -->
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-extrabold text-gray-800 mb-2">Choisissez votre domaine et votre niveau</h2>
+            <p class="text-lg text-gray-600">Développez vos automatismes avec des exercices conçus pour le programme CAP.</p>
+        </div>
+
+        <!-- Section Progression de l'élève -->
+        <div id="user-progress" class="card p-6 mb-8 hidden">
+            <h3 class="text-xl font-bold text-secondary mb-4 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Progression de l'élève
+            </h3>
+            <div id="progress-loading" class="text-center text-gray-500">Connexion à la base de données...</div>
+            <div id="progress-data" class="grid grid-cols-1 sm:grid-cols-3 gap-4 hidden">
+                <div class="text-center progress-indicator bg-blue-100 text-blue-800">
+                    <p class="text-3xl font-extrabold" id="total-attempts">0</p>
+                    <p class="text-sm">Total Exercices</p>
+                </div>
+                <div class="text-center progress-indicator bg-success text-white bg-green-500">
+                    <p class="text-3xl font-extrabold" id="total-correct">0</p>
+                    <p class="text-sm">Réponses Correctes</p>
+                </div>
+                <div class="text-center progress-indicator bg-yellow-100 text-yellow-800">
+                    <p class="text-3xl font-extrabold" id="success-rate">0%</p>
+                    <p class="text-sm">Taux de Réussite</p>
+                </div>
+            </div>
+            
+            <div id="progress-history" class="mt-4 pt-4 border-t border-gray-200">
+                <p class="font-semibold text-gray-700 mb-2">Dernières tentatives (max 5) :</p>
+                <ul id="history-list" class="space-y-2 text-sm text-gray-600">
+                    <li class="text-gray-500">Aucune donnée trouvée.</li>
+                </ul>
+            </div>
+        </div>
+        <!-- Fin de Section Progression -->
+
+
+        <!-- Système d'onglets pour la sélection du domaine -->
+        <div class="flex flex-wrap justify-center mb-6 border-b border-gray-200" id="tabs-container">
+            <!-- Les boutons des onglets seront insérés ici par JS -->
+        </div>
+
+        <!-- Conteneur d'exercices -->
+        <div id="exercise-panel" class="card p-6 min-h-[400px]">
+            <!-- Affichage de la sélection du niveau -->
+            <div id="level-selection" class="text-center">
+                <h3 class="text-2xl font-semibold text-gray-700 mb-6">Sélectionnez un niveau de difficulté :</h3>
+                <div class="flex flex-col sm:flex-row justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                    <button class="level-btn bg-success text-white hover:bg-green-700" onclick="CAPMathApp.startExercise(1)">Niveau 1 : Facile</button>
+                    <button class="level-btn bg-warning text-gray-800 hover:bg-yellow-500" onclick="CAPMathApp.startExercise(2)">Niveau 2 : Moyen</button>
+                    <button class="level-btn bg-danger text-white hover:bg-red-700" onclick="CAPMathApp.startExercise(3)">Niveau 3 : Difficile</button>
+                </div>
+            </div>
+
+            <!-- Affichage de l'exercice -->
+            <div id="exercise-display" class="hidden">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 border-b pb-2">
+                    <p id="exercise-title" class="text-xl font-semibold text-primary"></p>
+                </div>
+
+                <div id="exercise-problem" class="text-2xl font-mono p-4 bg-gray-100 rounded-lg mb-6 text-center text-gray-800"></div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-4">
+                    <input type="text" id="user-answer" placeholder="Entrez votre réponse ici"
+                           class="w-full sm:w-64 p-3 border-2 border-gray-300 rounded-lg text-lg focus:border-primary focus:ring-primary shadow-inner"
+                           onkeydown="if(event.key === 'Enter') CAPMathApp.checkAnswer()">
+                    <button id="check-btn" class="w-full sm:w-auto p-3 bg-primary text-white font-bold rounded-lg hover:bg-blue-700 transition shadow-md" onclick="CAPMathApp.checkAnswer()">Vérifier</button>
+                </div>
+
+                <div id="feedback-message" class="mt-6 p-4 rounded-lg font-bold text-center"></div>
+
+                <div class="mt-8 flex justify-between">
+                    <button class="p-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 transition" onclick="CAPMathApp.resetToLevelSelection()">Choisir un autre niveau</button>
+                    <button class="p-2 bg-secondary text-white rounded-lg hover:bg-green-600 transition" onclick="CAPMathApp.startExercise(CAPMathApp.currentLevel)">Nouvel exercice</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Section À propos -->
+    <section id="about" class="p-8 bg-gray-100 mt-10">
+        <div class="max-w-7xl mx-auto">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Domaines abordés</h2>
+            <div class="grid md:grid-cols-3 gap-6 text-gray-700">
+                <div>
+                    <h3 class="font-semibold text-lg text-primary mb-1">Géométrie</h3>
+                    <p>Calculs de périmètres, aires (rectangle, cercle) et volumes (cube, cylindre).</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-lg text-primary mb-1">Statistiques</h3>
+                    <p>Calculs de moyennes et de fréquences en pourcentage.</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-lg text-primary mb-1">Probabilités</h3>
+                    <p>Probabilité d'un événement simple, événements complémentaires et contexte professionnel.</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-lg text-primary mb-1">Proportionnalité</h3>
+                    <p>Calcul de la quatrième proportionnelle, coefficient de proportionnalité, et résolution de problèmes appliqués.</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-lg text-primary mb-1">Équations (1er Degré)</h3>
+                    <p>Résolution algébrique d'équations du type ax + b = c (nombres positifs et négatifs).</p>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-lg text-primary mb-1">Calculs Commerciaux</h3>
+                    <p>Calcul de pourcentages (solde, taux de TVA) et de prix initial/final.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pied de page -->
+    <footer class="bg-gray-800 text-white p-4 mt-auto">
+        <div class="max-w-7xl mx-auto text-center text-sm">
+            &copy; 2025 Outil d'entraînement Maths CAP | Conçu pour la maîtrise des automatismes.
+        </div>
+    </footer>
+
+    <!-- Configuration Firebase et Logique de l'application -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, query, addDoc, serverTimestamp, getDocs, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configuration Firebase (Variables Globales MANDATAIRES)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let app;
+        let auth;
+        let db;
+
+        // Fonction utilitaire pour l'initialisation de Firebase
+        async function initializeFirebase() {
+            if (!firebaseConfig) {
+                console.error("Erreur: Configuration Firebase non trouvée.");
+                document.getElementById('user-id-display').textContent = 'Erreur config';
+                return;
+            }
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                setLogLevel('debug'); // Afficher les logs Firestore
+
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        CAPMathApp.userId = user.uid;
+                        CAPMathApp.isAuthReady = true;
+                        document.getElementById('user-progress').classList.remove('hidden');
+                        document.getElementById('user-id-display').textContent = `ID Utilisateur: ${CAPMathApp.userId}`;
+                        document.getElementById('user-id-display').classList.remove('hidden');
+
+                        // Lancer l'écouteur de progression une fois l'utilisateur prêt
+                        CAPMathApp.listenForProgress();
+                    } else {
+                        // Tentative d'authentification
+                        if (initialAuthToken) {
+                            await signInWithCustomToken(auth, initialAuthToken);
+                        } else {
+                            // Si pas de jeton, connexion anonyme
+                            await signInAnonymously(auth);
+                        }
+                    }
+                });
+
+            } catch (error) {
+                console.error("Erreur d'initialisation ou d'authentification Firebase:", error);
+                document.getElementById('user-id-display').textContent = 'Erreur Auth';
+            }
+        }
+
+        // Définition de l'objet principal de l'application
+        window.CAPMathApp = {
+            // Propriétés Firebase
+            userId: null,
+            isAuthReady: false,
+
+            // Configuration des domaines d'exercices
+            domains: {
+                geometrie: { name: "Géométrie", exerciseGenerator: 'generateGeometrie', levelTitles: ["Calcul de périmètre simple", "Calcul d'aire (rectangle ou cercle)", "Calcul de volume (cube ou cylindre)"] },
+                statistiques: { name: "Statistiques", exerciseGenerator: 'generateStatistiques', levelTitles: ["Calculer la moyenne (nombres simples)", "Calculer la moyenne (grands nombres)", "Calculer une fréquence en pourcentage"] },
+                probabilites: { name: "Probabilités", exerciseGenerator: 'generateProbabilites', levelTitles: ["Probabilité d'un événement simple", "Probabilité d'un événement complémentaire", "Probabilité dans un contexte professionnel"] },
+                proportionnalite: { name: "Proportionnalité", exerciseGenerator: 'generateProportionnalite', levelTitles: ["Quatrième proportionnelle", "Coefficient de proportionnalité", "Problème complexe de proportionnalité"] },
+                equations: { name: "Équations (1er Degré)", exerciseGenerator: 'generateEquations', levelTitles: ["Résoudre x+b=c", "Résoudre ax+b=c", "Résoudre ax+b=c (nombres négatifs)"] },
+                calculs_co: { name: "Calculs Commerciaux", exerciseGenerator: 'generateCalculsCo', levelTitles: ["Calcul de solde simple", "Calculer un prix TTC (TVA)", "Retrouver le prix initial"] }
+            },
+            currentDomain: 'geometrie',
+            currentLevel: 1,
+            currentExercise: null,
+
+            // --- Fonctions utilitaires ---
+            randomInt: (min, max) => Math.floor(Math.random() * (max - min + 1)) + min,
+            round: (value, decimals) => Number(Math.round(value + 'e' + decimals) + 'e-' + decimals),
+            updateTabStyles() {
+                const tabs = document.querySelectorAll('.tab-btn');
+                tabs.forEach(tab => {
+                    if (tab.dataset.domain === this.currentDomain) {
+                        tab.classList.remove('text-gray-600', 'border-transparent', 'hover:border-gray-300');
+                        tab.classList.add('text-primary', 'border-primary', 'font-bold');
+                    } else {
+                        tab.classList.remove('text-primary', 'border-primary', 'font-bold');
+                        tab.classList.add('text-gray-600', 'border-transparent', 'hover:border-gray-300');
+                    }
+                });
+            },
+            
+            // --- Générateurs d'exercices (Restauré) ---
+            generateGeometrie(level) {
+                let problem, answer, type;
+                const units = 'cm';
+                const pi = 3.14159;
+
+                if (level === 1) {
+                    type = Math.random() < 0.5 ? 'rectangle' : 'carré';
+                    if (type === 'rectangle') {
+                        let L = this.randomInt(5, 20);
+                        let l = this.randomInt(2, 10);
+                        answer = 2 * (L + l);
+                        problem = `Calculez le périmètre d'un rectangle de longueur L = ${L} ${units} et de largeur l = ${l} ${units}.`;
+                    } else {
+                        let c = this.randomInt(3, 15);
+                        answer = 4 * c;
+                        problem = `Calculez le périmètre d'un carré de côté c = ${c} ${units}.`;
+                    }
+                    answer = this.round(answer, 0);
+                } else if (level === 2) {
+                    type = Math.random() < 0.5 ? 'rectangle' : 'cercle';
+                    if (type === 'rectangle') {
+                        let L = this.randomInt(5, 20);
+                        let l = this.randomInt(2, 10);
+                        answer = L * l;
+                        problem = `Calculez l'aire d'un rectangle de longueur L = ${L} ${units} et de largeur l = ${l} ${units}.`;
+                    } else {
+                        let r = this.randomInt(2, 8);
+                        answer = pi * r * r;
+                        problem = `Calculez l'aire d'un disque de rayon r = ${r} ${units}. (Utilisez pi = 3.14159, arrondir à 1 décimale)`;
+                    }
+                    answer = this.round(answer, 1);
+                } else {
+                    type = Math.random() < 0.5 ? 'cube' : 'cylindre';
+                    if (type === 'cube') {
+                        let c = this.randomInt(3, 10);
+                        answer = c * c * c;
+                        problem = `Calculez le volume d'un cube de côté c = ${c} ${units}. (Le volume est c^3)`;
+                    } else {
+                        let r = this.randomInt(2, 5);
+                        let h = this.randomInt(5, 12);
+                        answer = pi * r * r * h;
+                        problem = `Calculez le volume d'un cylindre de rayon r = ${r} ${units} et de hauteur h = ${h} ${units}. (Le volume est pi * r^2 * h. Utilisez pi = 3.14159, arrondir à 2 décimales)`;
+                    }
+                    answer = this.round(answer, 2);
+                }
+                return { problem, answer };
+            },
+            
+            generateStatistiques(level) {
+                let problem, answer, series, total, n;
+                if (level === 3) {
+                    let totalPop = this.randomInt(100, 500);
+                    let subPop = this.randomInt(10, totalPop / 4);
+                    problem = `Dans une entreprise de ${totalPop} employés, ${subPop} sont formés à la sécurité. Quel est le pourcentage d'employés formés ? (Arrondir à 1 décimale)`;
+                    answer = this.round((subPop / totalPop) * 100, 1);
+                } else {
+                    n = level === 1 ? this.randomInt(3, 4) : this.randomInt(5, 7);
+                    series = [];
+                    total = 0;
+                    const maxVal = level === 1 ? 20 : 50;
+                    for (let i = 0; i < n; i++) {
+                        series.push(level === 1 ? this.randomInt(1, 4) * 5 : this.randomInt(10, maxVal));
+                        total += series[i];
+                    }
+                    let remainder = total % n;
+                    if (remainder !== 0) {
+                        series[n - 1] += (n - remainder);
+                        total += (n - remainder);
+                    }
+                    answer = total / n;
+                    problem = `Calculez la moyenne de la série statistique suivante : ${series.join(', ')}`;
+                }
+                return { problem, answer };
+            },
+            
+            generateProbabilites(level) {
+                let problem, answer, totalItems, favorableItems;
+                if (level === 1) {
+                    totalItems = this.randomInt(10, 50);
+                    favorableItems = this.randomInt(2, Math.floor(totalItems / 3));
+                    let otherItems = totalItems - favorableItems;
+                    problem = `Une urne contient ${favorableItems} jetons verts et ${otherItems} jetons rouges. Quelle est la probabilité de tirer un jeton vert ? (Réponse en fraction décimale arrondie à 2 décimales)`;
+                    answer = this.round(favorableItems / totalItems, 2);
+                } else if (level === 2) {
+                    totalItems = this.randomInt(20, 80);
+                    let typeA = this.randomInt(5, Math.floor(totalItems / 4));
+                    let typeB = this.randomInt(5, Math.floor(totalItems / 4));
+                    let typeC = totalItems - typeA - typeB;
+                    favorableItems = typeC;
+                    problem = `Un lot de ${totalItems} pièces contient ${typeA} pièces défectueuses de type A et ${typeB} de type B. Les autres (${typeC} pièces) sont conformes. Quelle est la probabilité de choisir une pièce conforme ? (Arrondir à 2 décimales)`;
+                    answer = this.round(typeC / totalItems, 2);
+                } else {
+                    let totalProduction = this.randomInt(100, 300);
+                    let majorDefect = this.randomInt(5, 15);
+                    let minorDefect = this.randomInt(5, 15);
+                    let totalDefects = majorDefect + minorDefect;
+                    problem = `Sur une production de ${totalProduction} articles, ${majorDefect} présentent un défaut majeur et ${minorDefect} un défaut mineur. Quelle est la probabilité qu'un article choisi au hasard soit SANS DÉFAUT ? (Arrondir à 3 décimales)`;
+                    let noDefect = totalProduction - totalDefects;
+                    answer = this.round(noDefect / totalProduction, 3);
+                }
+                return { problem, answer };
+            },
+
+            generateProportionnalite(level) {
+                let problem, answer, k, x1, y1;
+                
+                if (level === 1) {
+                    let a = this.randomInt(5, 15);
+                    let b = this.randomInt(2, 6);
+                    let factor = this.randomInt(2, 5);
+                    let c = a * factor; // Assure que c est un multiple de a
+                    answer = (b * c) / a;
+                    
+                    // Création du tableau HTML pour la quatrième proportionnelle
+                    const table = `
+                        <p class="text-xl font-semibold mb-4 text-gray-800">Trouvez la valeur manquante 'X' dans ce tableau de proportionnalité :</p>
+                        <table class="proportion-table">
+                            <tr>
+                                <td>${a}</td>
+                                <td>${c}</td>
+                            </tr>
+                            <tr>
+                                <td>${b}</td>
+                                <td class="missing-value">X</td>
+                            </tr>
+                        </table>
+                    `;
+                    problem = table;
+                    answer = this.round(answer, 2);
+                    
+                } else if (level === 2) {
+                    k = this.randomInt(2, 5);
+                    x1 = this.randomInt(4, 10);
+                    y1 = k * x1;
+                    
+                    // Création du tableau HTML pour le coefficient de proportionnalité (k)
+                    const table = `
+                        <p class="text-xl font-semibold mb-4 text-gray-800">Trouvez le coefficient de proportionnalité 'k' (tel que Y = kX) :</p>
+                        <table class="proportion-table">
+                            <tr>
+                                <td>X</td>
+                                <td>${x1}</td>
+                                <td>${x1 * 2}</td>
+                            </tr>
+                            <tr>
+                                <td>Y</td>
+                                <td>${y1}</td>
+                                <td>${y1 * 2}</td>
+                            </tr>
+                        </table>
+                        <div class="text-center mt-2">
+                           <span class="text-lg font-semibold text-gray-700">Multipliez par</span>
+                           <span class="coefficient-arrow">↓ k = ?</span>
+                        </div>
+                    `;
+                    problem = table;
+                    answer = k;
+                    answer = this.round(answer, 2);
+                } else {
+                    let distance = this.randomInt(50, 150) * 10;
+                    let tempsHeures = this.randomInt(2, 5);
+                    let tempsMinutes = this.randomInt(10, 50);
+                    let tempsTotalMinutes = tempsHeures * 60 + tempsMinutes;
+                    let vitesse = distance / (tempsTotalMinutes / 60);
+                    problem = `Un véhicule parcourt ${distance} km en ${tempsHeures} h et ${tempsMinutes} min. Quelle est sa vitesse moyenne en km/h ? (Arrondir à 1 décimale)`;
+                    answer = this.round(vitesse, 1);
+                }
+                return { problem, answer };
+            },
+
+            generateEquations(level) {
+                let problem, answer;
+                let a = level === 1 ? 1 : this.randomInt(2, 5); 
+                let b = this.randomInt(1, 15) * (level === 3 && Math.random() < 0.5 ? -1 : 1); 
+                let x = this.randomInt(1, 10) * (level === 3 && Math.random() < 0.5 ? -1 : 1); 
+                let c = a * x + b;
+
+                if (level === 1) {
+                    problem = `Résolvez l'équation suivante : x + ${b} = ${c}`;
+                    answer = c - b;
+                } else if (level === 2) {
+                    x = this.randomInt(2, 8);
+                    c = a * x + b;
+                    problem = `Résolvez l'équation suivante : ${a}x + ${b} = ${c}`;
+                    answer = (c - b) / a;
+                } else {
+                    a = this.randomInt(2, 6);
+                    b = this.randomInt(5, 20) * (Math.random() < 0.5 ? -1 : 1);
+                    c = this.randomInt(5, 25) * (Math.random() < 0.5 ? -1 : 1);
+                    answer = this.round((c - b) / a, 2);
+                    const b_display = b >= 0 ? `+ ${b}` : `- ${Math.abs(b)}`; 
+                    problem = `Résolvez l'équation suivante : ${a}x ${b_display} = ${c} (Arrondir à 2 décimales)`;
+                }
+                return { problem, answer };
+            },
+            
+            generateCalculsCo(level) {
+                let problem, answer, prix, taux;
+                if (level === 1) {
+                    prix = this.randomInt(50, 200);
+                    taux = this.randomInt(1, 4) * 10;
+                    answer = this.round(prix * (1 - taux / 100), 2);
+                    problem = `Un article coûte ${prix} euros. Il est soldé à ${taux}%. Quel est son nouveau prix ? (Arrondir à 2 décimales)`;
+                } else if (level === 2) {
+                    prix = this.randomInt(10, 150);
+                    let tauxTVA = 20;
+                    answer = this.round(prix * (1 + tauxTVA / 100), 2);
+                    problem = `Un article coûte ${prix} euros HT (hors taxe). Calculez son prix TTC (toutes taxes comprises) avec une TVA de ${tauxTVA}%. (Arrondir à 2 décimales)`;
+                } else {
+                    let prixFinal = this.randomInt(80, 250);
+                    taux = this.randomInt(20, 50);
+                    answer = this.round(prixFinal / (1 - taux / 100), 2);
+                    problem = `Après une réduction de ${taux}%, un article coûte ${prixFinal} euros. Quel était son prix initial ? (Arrondir à 2 décimales)`;
+                }
+                return { problem, answer };
+            },
+
+            // --- Logique FIREBASE (inchangée) ---
+            
+            getCollectionPath() {
+                if (!this.userId) return null;
+                // Chemin privé: /artifacts/{appId}/users/{userId}/math_progress
+                return `artifacts/${appId}/users/${this.userId}/math_progress`;
+            },
+
+            /**
+             * Sauvegarde le résultat de l'exercice dans Firestore.
+             * @param {number} finalUserRounded
+             * @param {boolean} isCorrect
+             */
+            async saveProgress(finalUserRounded, isCorrect) {
+                if (!this.isAuthReady || !db) return;
+
+                const path = this.getCollectionPath();
+                if (!path) return console.error("Impossible de sauvegarder : userID manquant.");
+
+                try {
+                    await addDoc(collection(db, path), {
+                        domain: this.currentDomain,
+                        domainName: this.domains[this.currentDomain].name,
+                        level: this.currentLevel,
+                        levelTitle: this.domains[this.currentDomain].levelTitles[this.currentLevel - 1],
+                        problem: this.currentExercise.problem,
+                        expected_answer: this.currentExercise.answer,
+                        user_answer: finalUserRounded,
+                        is_correct: isCorrect,
+                        timestamp: serverTimestamp()
+                    });
+                    // Le onSnapshot mettra à jour l'affichage de progression automatiquement
+                } catch (e) {
+                    console.error("Erreur lors de l'ajout du document:", e);
+                }
+            },
+
+            /**
+             * Écoute les changements de la collection de progression en temps réel.
+             */
+            listenForProgress() {
+                const path = this.getCollectionPath();
+                if (!path) return;
+
+                const q = collection(db, path);
+                
+                document.getElementById('progress-loading').classList.add('hidden');
+                document.getElementById('progress-data').classList.remove('hidden');
+
+                onSnapshot(q, (snapshot) => {
+                    let totalAttempts = 0;
+                    let totalCorrect = 0;
+                    let history = [];
+
+                    const rawData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+                    rawData.sort((a, b) => {
+                        const tsA = a.timestamp ? a.timestamp.seconds : 0;
+                        const tsB = b.timestamp ? b.timestamp.seconds : 0;
+                        return tsB - tsA;
+                    });
+
+                    rawData.forEach(item => {
+                        totalAttempts++;
+                        if (item.is_correct) {
+                            totalCorrect++;
+                        }
+                        if (history.length < 5) {
+                            history.push(item);
+                        }
+                    });
+
+                    this.updateProgressDisplay(totalAttempts, totalCorrect, history);
+                });
+            },
+
+            /**
+             * Met à jour les éléments HTML de progression.
+             */
+            updateProgressDisplay(totalAttempts, totalCorrect, history) {
+                document.getElementById('total-attempts').textContent = totalAttempts;
+                document.getElementById('total-correct').textContent = totalCorrect;
+                
+                const successRate = totalAttempts > 0 ? this.round((totalCorrect / totalAttempts) * 100, 1) : 0;
+                document.getElementById('success-rate').textContent = `${successRate}%`;
+
+                const historyListEl = document.getElementById('history-list');
+                historyListEl.innerHTML = ''; 
+
+                if (history.length === 0) {
+                    historyListEl.innerHTML = '<li class="text-gray-500">Aucune tentative enregistrée.</li>';
+                } else {
+                    history.forEach(item => {
+                        const date = item.timestamp ? new Date(item.timestamp.seconds * 1000).toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'}) : 'Maintenant';
+                        const icon = item.is_correct ? '<span class="text-success font-bold mr-1">✓</span>' : '<span class="text-danger font-bold mr-1">✗</span>';
+                        
+                        const li = document.createElement('li');
+                        li.className = 'flex justify-between items-center';
+                        li.innerHTML = `
+                            <span class="truncate">${icon} [${item.domainName}] - ${item.levelTitle}</span>
+                            <span class="text-xs text-gray-500">${date}</span>
+                        `;
+                        historyListEl.appendChild(li);
+                    });
+                }
+            },
+
+            // --- Logique de l'application (suite) ---
+
+            changeDomain(domainKey) {
+                this.currentDomain = domainKey;
+                this.resetToLevelSelection();
+                this.updateTabStyles();
+            },
+
+            resetToLevelSelection() {
+                const domain = this.domains[this.currentDomain];
+                const levelButtons = document.getElementById('level-selection').querySelector('div');
+                levelButtons.children[0].textContent = `Niveau 1 : ${domain.levelTitles[0]}`;
+                levelButtons.children[1].textContent = `Niveau 2 : ${domain.levelTitles[1]}`;
+                levelButtons.children[2].textContent = `Niveau 3 : ${domain.levelTitles[2]}`;
+
+                document.getElementById('level-selection').classList.remove('hidden');
+                document.getElementById('exercise-display').classList.add('hidden');
+                document.getElementById('feedback-message').classList.remove('bg-success', 'bg-danger', 'bg-warning', 'text-white', 'text-gray-800');
+                document.getElementById('feedback-message').textContent = '';
+            },
+
+            startExercise(level) {
+                this.currentLevel = level;
+                
+                document.getElementById('level-selection').classList.add('hidden');
+                document.getElementById('exercise-display').classList.remove('hidden');
+
+                const domain = this.domains[this.currentDomain];
+                const generatorName = domain.exerciseGenerator;
+                const generator = this[generatorName];
+                
+                if (!generator) {
+                    console.error("Générateur non trouvé:", generatorName);
+                    return;
+                }
+
+                this.currentExercise = generator.call(this, level);
+
+                document.getElementById('exercise-title').textContent = 
+                    `${domain.name} - Niveau ${level} : ${domain.levelTitles[level - 1]}`;
+                // Remplacer textContent par innerHTML pour supporter le tableau
+                document.getElementById('exercise-problem').innerHTML = 
+                    this.currentExercise.problem;
+                
+                const input = document.getElementById('user-answer');
+                input.value = '';
+                input.disabled = false;
+                document.getElementById('check-btn').disabled = false;
+                document.getElementById('feedback-message').textContent = '';
+                document.getElementById('feedback-message').className = 'mt-6 p-4 rounded-lg font-bold text-center'; // Réinitialiser le style
+            },
+
+            checkAnswer() {
+                if (!this.currentExercise) return;
+
+                const userInput = document.getElementById('user-answer').value.trim();
+                const feedbackEl = document.getElementById('feedback-message');
+                const checkBtn = document.getElementById('check-btn');
+                const input = document.getElementById('user-answer');
+                let isCorrect = false;
+
+                // Remplacer la virgule par un point pour la conversion en flottant
+                const parsedAnswer = parseFloat(userInput.replace(',', '.'));
+                const expectedAnswer = this.currentExercise.answer;
+
+                if (isNaN(parsedAnswer)) {
+                    feedbackEl.textContent = "Erreur : Veuillez entrer une valeur numérique valide.";
+                    feedbackEl.className = 'mt-6 p-4 rounded-lg font-bold text-center bg-warning text-gray-800';
+                    return;
+                }
+
+                let tolerance = 2; // Par défaut
+                if (this.currentDomain === 'probabilites' && this.currentLevel === 3) tolerance = 3;
+                else if (this.currentDomain === 'geometrie' && this.currentLevel === 3) tolerance = 2;
+                else if (this.currentDomain === 'geometrie' && this.currentLevel === 2) tolerance = 1;
+                else if (this.currentDomain === 'geometrie' && this.currentLevel === 1) tolerance = 0;
+                else if (this.currentDomain === 'equations' && this.currentLevel === 3) tolerance = 2;
+                else if (['calculs_co', 'proportionnalite'].includes(this.currentDomain)) tolerance = 2;
+
+
+                const finalUserRounded = this.round(parsedAnswer, tolerance);
+                const finalExpectedRounded = this.round(expectedAnswer, tolerance);
+
+
+                if (finalUserRounded === finalExpectedRounded) {
+                    isCorrect = true;
+                    feedbackEl.textContent = `Bravo ! La réponse correcte est ${expectedAnswer}.`;
+                    feedbackEl.className = 'mt-6 p-4 rounded-lg font-bold text-center bg-success text-white';
+                } else {
+                    feedbackEl.textContent = `Faux. Votre réponse est ${finalUserRounded}. La réponse attendue était ${expectedAnswer}. Essayez un autre exercice !`;
+                    feedbackEl.className = 'mt-6 p-4 rounded-lg font-bold text-center bg-danger text-white';
+                }
+                
+                // Sauvegarder la progression
+                this.saveProgress(finalUserRounded, isCorrect);
+
+                input.disabled = true;
+                checkBtn.disabled = true;
+            },
+
+            init() {
+                const tabsContainer = document.getElementById('tabs-container');
+                let tabsHTML = '';
+
+                for (const key in this.domains) {
+                    const domain = this.domains[key];
+                    tabsHTML += `
+                        <button class="tab-btn p-3 border-b-4 text-lg font-medium transition-colors duration-200"
+                                data-domain="${key}"
+                                onclick="CAPMathApp.changeDomain('${key}')">
+                            ${domain.name}
+                        </button>
+                    `;
+                }
+                tabsContainer.innerHTML = tabsHTML;
+
+                this.currentDomain = 'geometrie';
+                this.updateTabStyles();
+                this.resetToLevelSelection();
+            }
+        };
+
+        // Démarrer l'application et l'initialisation de Firebase
+        window.onload = () => {
+            initializeFirebase();
+            window.CAPMathApp.init();
+        };
+    </script>
+</body>
+</html>
